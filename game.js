@@ -129,7 +129,7 @@ function enter(next){
  }
  if(next==='explore'){
   state='explore_embedded';$('#game').dataset.state=state;stopAllEffects();music.pause();
-  const frame=document.createElement('iframe');frame.title='미션 3 · 사막의 별 탐험';frame.allow='autoplay; fullscreen';frame.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;z-index:12;background:#06121f';frame.src='?stage=3&embedded=1';$('#game').append(frame);return;
+  const frame=document.createElement('iframe');frame.title='미션 3 · 사막의 별 탐험';frame.allow='autoplay; fullscreen';frame.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;border:0;z-index:12;background:#06121f';frame.src='?stage=3&embedded=1';$('#game').append(frame);return;
  }
  state=next;elapsed=0;stepIndex=-1;$('#game').dataset.state=next;$('#action').disabled=true;$('#intro').hidden=true;$('#guide').hidden=true;$('#end').hidden=next!=='complete';$('#dialogue').hidden=!dialogue[next];$('#dialogue p').textContent=dialogue[next]||'';
  $('#arrival').hidden=true;$('#planetReplay').hidden=next!=='planet_ready';

@@ -108,3 +108,8 @@ header{top:0}
 
 #game.wide-flight{container-type:normal}
 #game .tools{margin-top:0}
+
+/* Exploration uses the full viewport and reveals more map at the same uniform scale. */
+#game[data-state="explore"]{width:100vw;height:100dvh;container-type:normal}
+#game[data-state="explore"] #scene{width:100%;height:100%}
+#game[data-state="explore"] .explore-status{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));font-size:clamp(14px,1.6vw,22px)}

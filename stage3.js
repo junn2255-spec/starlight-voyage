@@ -1,8 +1,6 @@
 (()=>{'use strict';if(new URLSearchParams(location.search).get('stage')!=='3')return;
 const c=document.querySelector('#scene'),g=c.getContext('2d'),game=document.querySelector('#game');
-if (window.matchMedia?.('(pointer: coarse)').matches) {
- c.width=1280;c.height=720;g.scale(.8,.8);
-}
+const view={width:1600,height:900};
 game.dataset.state='explore';document.title='별빛 항해 · 미션 3';
 for(const el of game.children)if(el!==c)el.hidden=true;
 c.setAttribute('aria-label','사막의 별 탐험. 가고 싶은 바닥을 클릭하거나 터치하면 이동합니다.');c.style.touchAction='none';
@@ -113,21 +111,34 @@ function route(x,y){
  }
  status.textContent='길이 연결된 바닥을 터치하세요';
 }
-c.addEventListener('pointerdown',e=>{if(!ready||!window.GAME_START?.started)return;unlockFootsteps();const r=c.getBoundingClientRect(),sx=(e.clientX-r.left)*1600/r.width,sy=(e.clientY-r.top)*900/r.height;if(sy<175)return;route((sx-800)/CAMERA_ZOOM+camera.x,(sy-450)/CAMERA_ZOOM+camera.y)});
+c.addEventListener('pointerdown',e=>{if(!ready||!window.GAME_START?.started)return;unlockFootsteps();const r=c.getBoundingClientRect(),sx=(e.clientX-r.left)*view.width/r.width,sy=(e.clientY-r.top)*view.height/r.height;if(sy<175)return;route((sx-view.width/2)/CAMERA_ZOOM+camera.x,(sy-view.height/2)/CAMERA_ZOOM+camera.y)});
 function draw(key,x,y,w,h){const a=img[key];if(a)g.drawImage(a,x,y,w,h??w*a.height/a.width)}
 function render(dt){t+=dt;if(path.length){let budget=250*dt;while(path.length&&budget>0){const p=path[0],dx=p.x-player.x,dy=p.y-player.y,d=Math.hypot(dx,dy);if(d<.5){path.shift();continue}const angle=Math.atan2(dx,dy);player.dir=(Math.round(angle/(Math.PI/4))+8)%8;const amount=Math.min(budget,d),nx=player.x+dx/d*amount,ny=player.y+dy/d*amount;if(!clearSegment(player,{x:nx,y:ny})){path=[];status.textContent='바위를 피해 이동해 주세요';break}player.x=nx;player.y=ny;budget-=amount;steps+=amount;if(amount===d)path.shift()}if(!path.length){status.textContent='가고 싶은 곳을 터치하세요';target.arrived=t}}
- updateFootsteps();camera.x=clamp(player.x,800/CAMERA_ZOOM,W-800/CAMERA_ZOOM);camera.y=clamp(player.y-100/CAMERA_ZOOM,450/CAMERA_ZOOM,H-450/CAMERA_ZOOM);
+ updateFootsteps();camera.x=clamp(player.x,view.width/2/CAMERA_ZOOM,W-view.width/2/CAMERA_ZOOM);camera.y=clamp(player.y-100/CAMERA_ZOOM,view.height/2/CAMERA_ZOOM,H-view.height/2/CAMERA_ZOOM);
  game.dataset.playerX=player.x.toFixed(1);game.dataset.playerY=player.y.toFixed(1);game.dataset.moving=String(path.length>0);
- g.clearRect(0,0,1600,900);g.save();g.translate(800,450);g.scale(CAMERA_ZOOM,CAMERA_ZOOM);g.translate(-camera.x,-camera.y);draw('world',0,0,W,H);
+ g.clearRect(0,0,view.width,view.height);g.save();g.translate(view.width/2,view.height/2);g.scale(CAMERA_ZOOM,CAMERA_ZOOM);g.translate(-camera.x,-camera.y);draw('world',0,0,W,H);
  if(target?.arrived!==undefined&&t-target.arrived>=1)target=null;
  if(target){const alpha=target.arrived?clamp(1-(t-target.arrived)/1,0,1):.65;g.save();g.globalAlpha=alpha;for(let i=0;i<3;i++){const phase=((t-target.start)*.75+i/3)%1;g.strokeStyle='#b3ffff';g.fillStyle='rgba(50,225,255,.10)';g.lineWidth=3;g.beginPath();g.ellipse(target.x,target.y,18+phase*32,8+phase*14,0,0,Math.PI*2);g.fill();g.stroke()}g.restore()}
  const sorted=[...objects,{hero:true,y:player.y}].sort((a,b)=>a.y-b.y);for(const o of sorted){if(o.hero){const dir=player.dir;const idle='idle_'+Math.floor(dir/4)+'_'+dir%4;const frame=path.length?'walk_'+dir+'_'+Math.floor(steps/24)%8:idle;const a=img[frame];if(a){const h=150,w=h*a.width/a.height;draw(frame,player.x-w/2,player.y-h,w,h)}}else{const a=img[o.key],h=o.width*a.height/a.width;draw(o.key,o.x-o.width/2,o.y-h,o.width,h)}}g.restore();
  // Approved enlarged top UI is layout-only: counters do not change and controls are inactive.
- draw('ui_mission',20,16,500,190);draw('ui_resources',625,18,550,115);draw('ui_pause',1380,16,88,88);draw('ui_settings',1480,16,88,88);
+ draw('ui_mission',20,16,500,190);draw('ui_resources',view.width/2-175,18,550,115);draw('ui_pause',view.width-220,16,88,88);draw('ui_settings',view.width-120,16,88,88);
  g.font='800 31px Stage3Paperlogy';g.fillStyle='#a1fbff';g.fillText('미션 3',145,64);g.fillStyle='white';g.font='800 27px Stage3Paperlogy';g.fillText('에메랄드 10개 모으기',145,103);g.font='800 24px Stage3Paperlogy';g.fillText('0 / 10',420,171);
- g.font='800 31px Stage3Paperlogy';for(const[x,s]of [[748,'0'],[931,'0'],[1110,'120']])g.fillText(s,x,89);
+ g.font='800 31px Stage3Paperlogy';for(const[x,s]of [[748,'0'],[931,'0'],[1110,'120']])g.fillText(s,x+view.width/2-800,89);
 }
 let painted=false;
+function resizeView(){
+ const ratio=window.innerWidth/window.innerHeight;
+ view.width=Math.max(1600,900*ratio);
+ view.height=Math.max(900,1600/ratio);
+ const resolution=Math.min(1,1280/window.innerWidth);
+ c.width=Math.round(window.innerWidth*resolution);
+ c.height=Math.round(window.innerHeight*resolution);
+ const scale=c.width/view.width;
+ g.setTransform(scale,0,0,scale,0,0);
+ painted=false;
+}
+window.addEventListener('resize',resizeView);
+resizeView();
 function tick(now){
  const dt=last?Math.min((now-last)/1000,.1):0;last=now;
  if(ready&&!document.hidden&&(!painted||path.length||target)){
