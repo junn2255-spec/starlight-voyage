@@ -77,3 +77,34 @@ header{top:0}
 /* Flight sprites can cross the physical screen edges while UI retains its stage layout. */
 #game.wide-flight{overflow:visible}
 #scene.viewport-scene{position:fixed;inset:0;width:100vw;height:100dvh}
+
+/* Viewport controls follow the device safe area instead of the letterboxed scene. */
+#game>header{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));align-items:flex-start}
+#game .brand{width:clamp(160px,25vw,320px)}
+#game .tools{gap:clamp(6px,1vw,12px)}
+#game .tools button{width:clamp(44px,5vw,60px);height:clamp(44px,5vw,60px)}
+#badge{position:fixed;left:max(24px,env(safe-area-inset-left));top:clamp(80px,12vw,145px);font-size:clamp(17px,2.3vw,30px)}
+#skipIntro{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:20;min-width:88px;min-height:44px;padding:10px 18px;border:1px solid #80e9ff;border-radius:24px;background:#082c43dc;color:#edfdff;font:800 clamp(15px,1.7vw,20px) Paperlogy,sans-serif;box-shadow:0 2px 12px #001b3560}
+#action{position:fixed;right:max(7vw,env(safe-area-inset-right));bottom:max(76px,calc(env(safe-area-inset-bottom) + 62px));width:clamp(150px,22vw,260px);min-height:44px}
+#audioHint{position:fixed;left:30%;width:40%;bottom:max(16px,env(safe-area-inset-bottom))}
+#game[data-state^="planet_"] #dialogue{position:fixed;top:18%;left:15%;width:70%;height:auto}
+#game[data-state^="planet_"] #dialogue p{position:relative;font-size:clamp(20px,3vw,38px)}
+#planetReplay{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(68px,calc(env(safe-area-inset-bottom) + 60px));width:clamp(140px,18vw,220px)}
+.explore-status{font-size:clamp(14px,1.5cqw,22px)}
+@media(min-width:600px) and (orientation:portrait){
+ .rotate{display:none}
+ #guide{position:fixed;left:30%;top:35%;width:65%;height:20vh}
+ #guide p{font-size:clamp(24px,3.5vw,38px)}
+ #action{right:8%;bottom:12%}
+}
+@media(max-height:480px){
+ #game .brand{width:clamp(140px,23vw,240px)}
+ #badge{top:clamp(65px,10vw,110px)}
+}
+
+@media(min-width:600px){
+ #game>header{top:max(6px,env(safe-area-inset-top))}
+}
+
+#game.wide-flight{container-type:normal}
+#game .tools{margin-top:0}

@@ -59,7 +59,16 @@ function render(){
  // Soft illumination pulses on the existing dashboard screens without covering their detail.
  g.save();g.globalCompositeOperation='screen';for(const [x,y,r]of [[1020,600,85],[820,560,55],[1320,640,50]]){const a=.035+(.5+.5*Math.sin(t*1.8+x))*.045,glow=g.createRadialGradient(x,y,0,x,y,r);glow.addColorStop(0,`rgba(72,230,255,${a})`);glow.addColorStop(1,'rgba(72,230,255,0)');g.fillStyle=glow;g.fillRect(x-r,y-r,r*2,r*2)}g.restore();
 }
-function tick(now){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;if(ready&&!paused&&!document.hidden){t+=dt;if(sequence){sequenceElapsed+=dt;if(sequenceElapsed>=7&&!leaving){leaving=true;music.pause();stop();if(embedded)window.parent.postMessage({type:'cabin-finished'},location.origin);else location.replace('./?stage=2');return}}if(started&&!muted){if(t>nextWhoosh){play('star_pass_'+(1+Math.floor(t*7)%3),.2+Math.sin(t)*.035);nextWhoosh=t+.6+(Math.sin(t*3)+1)*.12}if(t>nextBeep){play('console_beep',.10);nextBeep=t+7.4}}render();if(sequence&&!embedded&&sequenceElapsed<1){g.fillStyle='rgba(3,11,23,'+(1-sequenceElapsed)+')';g.fillRect(0,0,1600,900)}}requestAnimationFrame(tick)}
+function finishFlight(){
+ if(leaving)return;
+ leaving=true;
+ music.pause();
+ stop();
+ if(embedded)window.parent.postMessage({type:'cabin-finished'},location.origin);
+ else location.replace('./?stage=2');
+}
+$('#skipCabin').onclick=finishFlight;
+function tick(now){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;if(ready&&!paused&&!document.hidden){t+=dt;if(sequence){sequenceElapsed+=dt;if(sequenceElapsed>=7&&!leaving){finishFlight();return}}if(started&&!muted){if(t>nextWhoosh){play('star_pass_'+(1+Math.floor(t*7)%3),.2+Math.sin(t)*.035);nextWhoosh=t+.6+(Math.sin(t*3)+1)*.12}if(t>nextBeep){play('console_beep',.10);nextBeep=t+7.4}}render();if(sequence&&!embedded&&sequenceElapsed<1){g.fillStyle='rgba(3,11,23,'+(1-sequenceElapsed)+')';g.fillRect(0,0,1600,900)}}requestAnimationFrame(tick)}
 Promise.all(Object.entries(assets).map(([k,file])=>new Promise((resolve,reject)=>{const a=new Image();a.onload=()=>{art[k]=a;resolve()};a.onerror=()=>reject(Error(k));a.src=base+file}))).then(()=>{ready=true;t=0;sequenceElapsed=0;if(embedded){render();window.parent.postMessage({type:'cabin-ready'},location.origin)}$('#status').hidden=true;if(sequence){$('#start').hidden=true;begin().catch(()=>{})}else music.play().catch(()=>{})}).catch(e=>{$('#status').textContent='장면을 불러오지 못했어요. 새로고침해 주세요.';if(embedded)window.parent.postMessage({type:'cabin-error'},location.origin);console.error(e)});requestAnimationFrame(tick);
 })();
 

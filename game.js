@@ -118,6 +118,7 @@ window.addEventListener('message',e=>{
  if(['cabin-finished','cabin-error'].includes(e.data?.type))finishCabin();
 });
 function enter(next){
+ $('#skipIntro').hidden=['cabin','explore','arrival','complete'].includes(next);
  if(next==='cabin'){
   state='cabin_transition';$('#game').dataset.state=state;stopAllEffects();music.pause();
   for(const id of ['#dialogue','#progress','#audioHint'])$(id).hidden=true;
@@ -144,6 +145,14 @@ function enter(next){
  if(next==='ascent'){particles=[];music.volume=.17;play('ascent_roar',.72)}
  if(next==='space'){particles=[];music.volume=.3;play('arrival',.5)}
 }
+const next={fade:'boarding',boarding:'walking',walking:'vanish',vanish:'closing',closing:'ignition',ignition:'departure',departure:'ascent',ascent:'cabin',space:'cabin',planet_descent:'planet_settle',planet_settle:'planet_open',planet_open:'planet_reveal',planet_reveal:'planet_walk',planet_walk:'planet_ready',planet_ready:'explore'};
+$('#skipIntro').onclick=()=>{
+ if(!ready||paused)return;
+ unlockAudio();
+ stopAllEffects();
+ particles=[];
+ enter(state==='city'?'fade':next[state]);
+};
 function advance(){if(!ready||paused||state!=='city'||elapsed<14.6)return;unlockAudio();play('click',.5);enter('fade')}
 window.addEventListener('game-audio-prime',()=>unlockAudio());
 window.addEventListener('game-start',()=>{paused=false;$('#paused').hidden=true;last=performance.now();unlockAudio();startLoops();musicAttempt()});
@@ -451,7 +460,7 @@ function drawPlanet(){
  if(descending&&elapsed<.7){ctx.fillStyle=`rgba(5,16,27,${1-elapsed/.7})`;ctx.fillRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top)}
 }
 function introUI(){if(state!=='city')return;$('#intro').hidden=elapsed>=2.9;$('#intro').style.opacity=String(Math.min(clamp(elapsed/.6),clamp((2.9-elapsed)/.5)));const card=narration.find(c=>elapsed>=c.start&&elapsed<c.end);$('#guide').hidden=!card;if(card){const p=Math.min(clamp((elapsed-card.start)/.45),clamp((card.end-elapsed)/.45));$('#guideText').textContent=card.text;$('#guide').style.opacity=String(p);$('#guide').style.transform=`translateY(${(1-p)*18}px)`}$('#action').disabled=elapsed<14.6}
-function update(dt){if(state==='arrival')return;time+=dt;elapsed+=dt;if(isPlanet())planetTime+=dt;const durations={fade:1.4,boarding:2.2,walking:3.8,vanish:1.05,closing:3.2,ignition:4,departure:4.3,ascent:6.8,space:2.5,planet_descent:6,planet_settle:2,planet_open:3,planet_reveal:2,planet_walk:1.65,planet_ready:2.5};const next={fade:'boarding',boarding:'walking',walking:'vanish',vanish:'closing',closing:'ignition',ignition:'departure',departure:'ascent',ascent:'cabin',space:'cabin',planet_descent:'planet_settle',planet_settle:'planet_open',planet_open:'planet_reveal',planet_reveal:'planet_walk',planet_walk:'planet_ready',planet_ready:'explore'};
+function update(dt){if(state==='arrival')return;time+=dt;elapsed+=dt;if(isPlanet())planetTime+=dt;const durations={fade:1.4,boarding:2.2,walking:3.8,vanish:1.05,closing:3.2,ignition:4,departure:4.3,ascent:6.8,space:2.5,planet_descent:6,planet_settle:2,planet_open:3,planet_reveal:2,planet_walk:1.65,planet_ready:2.5};
  if(durations[state]&&elapsed>=durations[state])enter(next[state]);
  if(state==='planet_walk'){const index=Math.min(2,Math.floor(elapsed/.55));if(index!==stepIndex){stepIndex=index;play('step'+(index+1),.45)}}
  if(state==='walking'){const index=Math.floor(elapsed/.4);if(index!==stepIndex){stepIndex=index;play('step'+(index%3+1),.36)}}
