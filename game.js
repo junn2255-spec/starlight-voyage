@@ -56,6 +56,11 @@ A.images.planet_ground={url:'runtime/stage02/landing_ground.webp'};
 A.images.landing_dust={url:'runtime/stage02/landing_dust.webp'};
 for(const name of ['descent','touchdown','door_open','desert_wind'])A.audio[name]={url:'runtime/stage02/'+name+'.mp3'};
 A.audio.descent={url:'runtime/stage02/descent_heavy.mp3'};
+const planetLayout=window.PLANET_LAYOUT;
+for(const [key,url] of Object.entries(planetLayout.assets))A.images[key]={url};
+for(const object of planetLayout.objects){
+ if(!A.images[object.key])A.images[object.key]={url:'runtime/stage03/'+object.key+'.webp'};
+}
 const isPlanet=()=>state.startsWith('planet_');
 let planetTime=0;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -465,8 +470,22 @@ function openingShip(cy){
  f.globalAlpha=1;f.globalCompositeOperation='source-over';
  ctx.drawImage(hatchFinal,500-512*.66,cy-358*.66,1024*.66,716*.66);
 }
+function drawPlanetEnvironment(){
+ background('planet_world');
+ const world=images.planet_world;
+ ctx.save();
+ ctx.translate(500,500);
+ ctx.scale(.65,.65);
+ ctx.translate(-planetLayout.pad.x*planetLayout.width,-planetLayout.pad.y*planetLayout.height);
+ ctx.drawImage(world,0,0,planetLayout.width,planetLayout.height);
+ for(const object of [...planetLayout.objects].sort((a,b)=>a.y-b.y)){
+  const image=images[object.key],height=object.width*image.height/image.width;
+  ctx.drawImage(image,object.x*planetLayout.width-object.width/2,object.y*planetLayout.height-height,object.width,height);
+ }
+ ctx.restore();
+}
 function drawPlanet(){
- background('planet_ground');
+ drawPlanetEnvironment();
  const descending=state==='planet_descent',p=clamp(elapsed/6),height=descending?880*Math.pow(1-p,3):0;
  const cy=351.5-height,scale=.66;
  const shadowScale=descending?mix(.38,1,1-height/880):1;
