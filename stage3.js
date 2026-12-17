@@ -8,7 +8,7 @@ const status=document.createElement('p');status.className='explore-status';statu
 const layout=window.PLANET_LAYOUT;
 const img={},W=layout.width,H=layout.height;
 const padX=layout.pad.x*W,padY=layout.pad.y*H;
-const player={x:padX+618,y:padY+371,dir:1};
+const player={x:padX+layout.heroOffset.x,y:padY+layout.heroOffset.y,dir:1};
 const camera={x:player.x,y:player.y-100},objects=[];
 let path=[],target=null,last=0,t=0,ready=false,steps=0;
 let footContext=null,footBuffers=[],footLoading=null,lastFootDistance=-70,footIndex=0;
@@ -51,14 +51,55 @@ const terrainWalls=layout.terrainWalls;
 function inPolygon(x,y,poly){let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit}
 const terrainPadding=[[0,0],[-24,0],[24,0],[0,-12],[0,12]];
 function terrainBlocked(x,y){return terrainWalls.some(p=>terrainPadding.some(([dx,dy])=>inPolygon((x+dx)/W,(y+dy)/H,p)))}
+const resourceMasks=new Map();
+function isMiningResource(key){
+ return key==='quarry_ridge'||key.startsWith('resource_0_')||key.startsWith('resource_2_');
+}
+function prepareResourceMasks(){
+ for(const [key,image] of Object.entries(img)){
+  if(!isMiningResource(key))continue;
+  const mask=document.createElement('canvas');
+  mask.width=96;
+  mask.height=Math.max(1,Math.round(96*image.height/image.width));
+  const context=mask.getContext('2d',{willReadFrequently:true});
+  context.drawImage(image,0,0,mask.width,mask.height);
+  resourceMasks.set(key,{width:mask.width,height:mask.height,pixels:context.getImageData(0,0,mask.width,mask.height).data});
+ }
+}
+const footSamples=[[0,0],[-18,0],[18,0],[0,-8],[0,8]];
+function touchesResource(object,x,y,height){
+ const mask=resourceMasks.get(object.key);
+ if(!mask)return true;
+ const left=object.x-object.width/2,top=object.y-height;
+ return footSamples.some(([dx,dy])=>{
+  const px=Math.floor((x+dx-left)/object.width*mask.width);
+  const py=Math.floor((y+dy-top)/height*mask.height);
+  return px>=0&&py>=0&&px<mask.width&&py<mask.height&&mask.pixels[(py*mask.width+px)*4+3]>96;
+ });
+}
 function free(x,y){
  if(!inside(x/W,y/H)||terrainBlocked(x,y))return false;
- // Reserve the full visible asset area plus the hero's body, so neither walking
- // through an object nor disappearing behind its upper silhouette is possible.
- return !objects.some(o=>{if(!o.block)return false;const a=img[o.key],h=a?o.width*a.height/a.width:o.width;
-  if(o.key.startsWith('resource_')&&h<STONE_BLOCK_HEIGHT)return false;
-  return x>o.x-o.width/2-32&&x<o.x+o.width/2+32&&y>o.y-h-12&&y<o.y+HERO_HEIGHT+12;
+ return !objects.some(object=>{
+  if(!object.block)return false;
+  const image=img[object.key],height=image?object.width*image.height/image.width:object.width;
+  if(isMiningResource(object.key)){
+   if(x<object.x-object.width/2-18||x>object.x+object.width/2+18||y<object.y-height-8||y>object.y+8)return false;
+   return touchesResource(object,x,y,height);
+  }
+  if(object.key==='tool_storage'){
+   // The lower third is a walkable foreground overlap area.
+   return x>object.x-object.width/2-18&&x<object.x+object.width/2+18&&y>object.y-height-12&&y<object.y-height/3;
+  }
+  if(object.key.startsWith('resource_')&&height<STONE_BLOCK_HEIGHT)return false;
+  return x>object.x-object.width/2-32&&x<object.x+object.width/2+32&&y>object.y-height-12&&y<object.y+HERO_HEIGHT+12;
  });
+}
+function objectDepth(object){
+ if(object.key==='tool_storage'){
+  const image=img[object.key];
+  return object.y-object.width*image.height/image.width/3;
+ }
+ return object.y;
 }
 function clearSegment(a,b){const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/8));for(let i=0;i<=n;i++){const t=i/n;if(!free(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false}return true}
 const CELL=35,COLS=Math.ceil(W/CELL),ROWS=Math.ceil(H/CELL);
@@ -110,7 +151,7 @@ function render(dt){t+=dt;if(path.length){let budget=250*dt;while(path.length&&b
  g.clearRect(0,0,view.width,view.height);g.save();g.translate(view.width/2,view.height/2);g.scale(CAMERA_ZOOM,CAMERA_ZOOM);g.translate(-camera.x,-camera.y);draw('world',0,0,W,H);
  if(target?.arrived!==undefined&&t-target.arrived>=1)target=null;
  if(target){const alpha=target.arrived?clamp(1-(t-target.arrived)/1,0,1):.65;g.save();g.globalAlpha=alpha;for(let i=0;i<3;i++){const phase=((t-target.start)*.75+i/3)%1;g.strokeStyle='#b3ffff';g.fillStyle='rgba(50,225,255,.10)';g.lineWidth=3;g.beginPath();g.ellipse(target.x,target.y,18+phase*32,8+phase*14,0,0,Math.PI*2);g.fill();g.stroke()}g.restore()}
- const sorted=[...objects,{hero:true,y:player.y}].sort((a,b)=>a.y-b.y);for(const o of sorted){if(o.hero){const dir=player.dir;const idle='idle_'+Math.floor(dir/4)+'_'+dir%4;const frame=path.length?'walk_'+dir+'_'+Math.floor(steps/24)%8:idle;const a=img[frame];if(a){const h=150,w=h*a.width/a.height;draw(frame,player.x-w/2,player.y-h,w,h)}}else{const a=img[o.key],h=o.width*a.height/a.width;draw(o.key,o.x-o.width/2,o.y-h,o.width,h)}}g.restore();
+ const sorted=[...objects,{hero:true,y:player.y}].sort((a,b)=>objectDepth(a)-objectDepth(b));for(const o of sorted){if(o.hero){const dir=player.dir;const idle='idle_'+Math.floor(dir/4)+'_'+dir%4;const frame=path.length?'walk_'+dir+'_'+Math.floor(steps/24)%8:idle;const a=img[frame];if(a){const h=150,w=h*a.width/a.height;draw(frame,player.x-w/2,player.y-h,w,h)}}else{const a=img[o.key],h=o.width*a.height/a.width;draw(o.key,o.x-o.width/2,o.y-h,o.width,h)}}g.restore();
  // Approved enlarged top UI is layout-only: counters do not change and controls are inactive.
  draw('ui_mission',20,16,500,190);draw('ui_resources',view.width/2-175,18,550,115);draw('ui_pause',view.width-220,16,88,88);draw('ui_settings',view.width-120,16,88,88);
  g.font='800 31px Stage3Paperlogy';g.fillStyle='#a1fbff';g.fillText('첫 기지 건설',145,64);g.fillStyle='white';g.font='800 27px Stage3Paperlogy';g.fillText('공구창고로 이동하세요',145,103);g.font='800 24px Stage3Paperlogy';g.fillText('준비',420,171);
@@ -138,7 +179,7 @@ function tick(now){
  }
  requestAnimationFrame(tick);
 }
-Promise.all([document.fonts.load('800 24px Stage3Paperlogy'),...Object.entries(window.STAGE3_ASSETS).map(([key,url])=>new Promise((resolve,reject)=>{const a=new Image();a.onload=()=>{img[key]=a;resolve()};a.onerror=()=>reject(Error(key));a.src=url}))]).then(()=>{ready=true;window.dispatchEvent(new Event('game-ready'));status.textContent='가고 싶은 곳을 터치하세요'}).catch(e=>{status.textContent='이미지를 불러오지 못했어요';window.dispatchEvent(new Event('game-load-error'));console.error(e)});requestAnimationFrame(tick);
+Promise.all([document.fonts.load('800 24px Stage3Paperlogy'),...Object.entries(window.STAGE3_ASSETS).map(([key,url])=>new Promise((resolve,reject)=>{const a=new Image();a.onload=()=>{img[key]=a;resolve()};a.onerror=()=>reject(Error(key));a.src=url}))]).then(()=>{prepareResourceMasks();ready=true;window.dispatchEvent(new Event('game-ready'));status.textContent='가고 싶은 곳을 터치하세요'}).catch(e=>{status.textContent='이미지를 불러오지 못했어요';window.dispatchEvent(new Event('game-load-error'));console.error(e)});requestAnimationFrame(tick);
 })();
 
 

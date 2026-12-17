@@ -500,18 +500,21 @@ function drawPlanet(){
  if(state==='planet_open')openingShip(cy);
  else shipPose(['planet_reveal','planet_walk','planet_ready'].includes(state)?'open':'closed',500,cy,scale);
  const heroAlpha=state==='planet_reveal'?smooth(clamp(elapsed/2)):['planet_walk','planet_ready'].includes(state)?1:0;
- const walking=state==='planet_walk',walkP=walking?clamp(elapsed/1.65):state==='planet_ready'?1:0;
+ const walking=state==='planet_walk',walkP=walking?clamp(elapsed/2.8):state==='planet_ready'?1:0;
  if(heroAlpha>0){
-  const x=820+walkP*125,y=755+walkP*12;
-  boy(walking?'walk_'+String(Math.floor(elapsed/1.65*12)%8+1).padStart(2,'0'):time%5<.12?'gesture_blink':'gesture',x,y,1.04,heroAlpha);
+  const endX=500+planetLayout.heroOffset.x*.65;
+  const endY=500+planetLayout.heroOffset.y*.65;
+  const x=mix(558,endX,walkP),y=mix(522,endY,walkP);
+  // Match the 127px body height used by the exploration sprites.
+  boy(walking?'walk_'+String(Math.floor(elapsed*8)%8+1).padStart(2,'0'):time%5<.12?'gesture_blink':'gesture',x,y,.366,heroAlpha);
  }
  planetDust(true);
  if(descending&&elapsed<.7){ctx.fillStyle=`rgba(5,16,27,${1-elapsed/.7})`;ctx.fillRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top)}
 }
 function introUI(){if(state!=='city')return;$('#intro').hidden=elapsed>=2.9;$('#intro').style.opacity=String(Math.min(clamp(elapsed/.6),clamp((2.9-elapsed)/.5)));const card=narration.find(c=>elapsed>=c.start&&elapsed<c.end);$('#guide').hidden=!card;if(card){const p=Math.min(clamp((elapsed-card.start)/.45),clamp((card.end-elapsed)/.45));$('#guideText').textContent=card.text;$('#guide').style.opacity=String(p);$('#guide').style.transform=`translateY(${(1-p)*18}px)`}$('#action').disabled=elapsed<14.6}
-function update(dt){if(state==='arrival')return;time+=dt;elapsed+=dt;if(isPlanet())planetTime+=dt;const durations={fade:1.4,boarding:2.2,walking:3.8,vanish:1.05,closing:3.2,ignition:4,departure:4.3,ascent:6.8,space:2.5,planet_descent:6,planet_settle:2,planet_open:3,planet_reveal:2,planet_walk:1.65,planet_ready:2.5};
+function update(dt){if(state==='arrival')return;time+=dt;elapsed+=dt;if(isPlanet())planetTime+=dt;const durations={fade:1.4,boarding:2.2,walking:3.8,vanish:1.05,closing:3.2,ignition:4,departure:4.3,ascent:6.8,space:2.5,planet_descent:6,planet_settle:2,planet_open:3,planet_reveal:2,planet_walk:2.8,planet_ready:2.5};
  if(durations[state]&&elapsed>=durations[state])enter(next[state]);
- if(state==='planet_walk'){const index=Math.min(2,Math.floor(elapsed/.55));if(index!==stepIndex){stepIndex=index;play('step'+(index+1),.45)}}
+ if(state==='planet_walk'){const index=Math.floor(elapsed/.42);if(index!==stepIndex){stepIndex=index;play('step'+(index%3+1),.38)}}
  if(state==='walking'){const index=Math.floor(elapsed/.4);if(index!==stepIndex){stepIndex=index;play('step'+(index%3+1),.36)}}
  if(state==='vanish'&&stepIndex<0){stepIndex=0;play('metal1',.3)}
  updateParticles(dt);updateFlybys();introUI();
