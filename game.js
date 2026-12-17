@@ -105,12 +105,38 @@ function unlockAudio(){
 }
 function setMuted(v){muted=v;if(master)master.gain.value=v?0:1;music.muted=v;assetButton('#sound',v?'sound_off':'sound_on',v?'소리 켜기':'소리 끄기');if(v)$('#audioHint').hidden=true;else unlockAudio()}
 function setPause(v){if(!ready)return;paused=v;$('#paused').hidden=!v;assetButton('#pause',v?'resume':'pause',v?'계속하기':'일시정지');if(v){music.pause();if(ac)ac.suspend().catch(()=>{})}else{if(ac)ac.resume().catch(()=>{});musicAttempt()}last=performance.now()}
+const sceneFade=document.createElement('div');
+sceneFade.id='sceneFade';
+sceneFade.setAttribute('aria-hidden','true');
+document.body.append(sceneFade);
+let transitioning=false;
+function transitionTo(destination,beforeEnter){
+ if(transitioning)return;
+ transitioning=true;
+ $('#skipIntro').disabled=true;
+ sceneFade.classList.add('visible');
+ setTimeout(()=>{
+  if(beforeEnter)beforeEnter();
+  stopAllEffects();
+  particles=[];
+  enter(destination);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   sceneFade.classList.remove('visible');
+   setTimeout(()=>{
+    transitioning=false;
+    $('#skipIntro').disabled=false;
+    last=performance.now();
+   },400);
+  }));
+ },300);
+}
 let cabinFrame=null,cabinTimeout;
 function finishCabin(){
  clearTimeout(cabinTimeout);
- cabinFrame?.remove();
- cabinFrame=null;
- enter('planet_descent');
+ transitionTo('planet_descent',()=>{
+  cabinFrame?.remove();
+  cabinFrame=null;
+ });
 }
 window.addEventListener('message',e=>{
  if(!cabinFrame||e.origin!==location.origin||e.source!==cabinFrame.contentWindow)return;
@@ -147,11 +173,14 @@ function enter(next){
 }
 const next={fade:'boarding',boarding:'walking',walking:'vanish',vanish:'closing',closing:'ignition',ignition:'departure',departure:'ascent',ascent:'cabin',space:'cabin',planet_descent:'planet_settle',planet_settle:'planet_open',planet_open:'planet_reveal',planet_reveal:'planet_walk',planet_walk:'planet_ready',planet_ready:'explore'};
 $('#skipIntro').onclick=()=>{
- if(!ready||paused)return;
+ if(!ready||paused||transitioning)return;
  unlockAudio();
- stopAllEffects();
- particles=[];
- enter(isPlanet()?'explore':'planet_descent');
+ let destination;
+ if(isPlanet())destination='explore';
+ else if(['city','fade'].includes(state))destination='boarding';
+ else if(['ascent','space'].includes(state))destination='cabin';
+ else destination='ascent';
+ transitionTo(destination);
 };
 function advance(){if(!ready||paused||state!=='city'||elapsed<14.6)return;unlockAudio();play('click',.5);enter('fade')}
 window.addEventListener('game-audio-prime',()=>unlockAudio());
@@ -473,7 +502,7 @@ resizeScenery();
 function tick(now){
  const dt=last?Math.min((now-last)/1000,.1):0;last=now;
  if(document.hidden||!ready||((paused||!window.GAME_START?.started)&&painted)){requestAnimationFrame(tick);return}
- painted=true;if(['cabin_transition','explore_embedded'].includes(state)){requestAnimationFrame(tick);return}if(!paused&&window.GAME_START?.started)update(dt);if(['cabin_transition','explore_embedded'].includes(state)){requestAnimationFrame(tick);return}ctx.clearRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top);
+ painted=true;if(['cabin_transition','explore_embedded'].includes(state)){requestAnimationFrame(tick);return}if(!paused&&!transitioning&&window.GAME_START?.started)update(dt);if(['cabin_transition','explore_embedded'].includes(state)){requestAnimationFrame(tick);return}ctx.clearRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top);
  if(isPlanet())drawPlanet();else if(state==='arrival'){}else if(['loading','city'].includes(state)||state==='fade'&&elapsed<.7)drawCity();else if(state==='ascent')drawAscent();else if(['space','complete'].includes(state))drawSpace();else drawBoard();
  if(state==='fade'){ctx.fillStyle=`rgba(4,15,27,${elapsed<.7?elapsed/.7:1-(elapsed-.7)/.7})`;ctx.fillRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top)}requestAnimationFrame(tick)
 }

@@ -113,3 +113,7 @@ header{top:0}
 #game[data-state="explore"]{width:100vw;height:100dvh;container-type:normal}
 #game[data-state="explore"] #scene{width:100%;height:100%}
 #game[data-state="explore"] .explore-status{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));font-size:clamp(14px,1.6vw,22px)}
+
+#sceneFade{position:fixed;inset:0;background:#06121f;z-index:100;opacity:0;pointer-events:none;transition:opacity .3s ease-in-out}
+#sceneFade.visible{opacity:1;pointer-events:auto}
+#skipIntro:disabled{opacity:.5;pointer-events:none}
