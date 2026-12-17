@@ -151,7 +151,7 @@ $('#skipIntro').onclick=()=>{
  unlockAudio();
  stopAllEffects();
  particles=[];
- enter(state==='city'?'fade':next[state]);
+ enter(isPlanet()?'explore':'planet_descent');
 };
 function advance(){if(!ready||paused||state!=='city'||elapsed<14.6)return;unlockAudio();play('click',.5);enter('fade')}
 window.addEventListener('game-audio-prime',()=>unlockAudio());
