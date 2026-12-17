@@ -317,9 +317,9 @@ function drawCity(){
  boy(time%4<.12?'gesture_blink':'gesture',425,835,.6);
 }
 function flightPose(){
- if(state==='departure'){const p=clamp(elapsed/4.3),travel=(1056-viewBounds.left+800)*p*p;return{cx:1056-travel,cy:600-travel*Math.tan(5*DEG),scale:.95,angle:5,flip:false,thrust:1.15}}
+ if(state==='departure'){const p=clamp(elapsed/4.3),travel=(1006-viewBounds.left+800)*p*p;return{cx:1006-travel,cy:600-travel*Math.tan(5*DEG),scale:.95,angle:5,flip:false,thrust:1.15}}
  if(state==='ascent'){const p=clamp(elapsed/6.8),travel=(viewBounds.right-viewBounds.left+1400)*p;return{cx:viewBounds.left-700+travel,cy:700-travel*Math.tan(15*DEG),scale:mix(.98,.28,smooth(p)),angle:0,flip:false,rear:true,exhaustAngle:rearArt.exhaustAngle,thrust:1.35}}
- return{cx:1056+Math.sin(time*52)*1.6,cy:600+Math.cos(time*47)*1.3,scale:.95,angle:0,flip:false,thrust:clamp(elapsed/2)*.75};
+ return{cx:1006+Math.sin(time*52)*1.6,cy:600+Math.cos(time*47)*1.3,scale:.95,angle:0,flip:false,thrust:clamp(elapsed/2)*.75};
 }
 function nozzleWorld(p,x,y){const fx=p.flip?-x:x,a=p.angle*DEG;return{x:p.cx+p.scale*(fx*Math.cos(a)-y*Math.sin(a)),y:p.cy+p.scale*(fx*Math.sin(a)+y*Math.cos(a))}}
 function exhaustSprite(smoke){
@@ -362,14 +362,14 @@ function drawParticles(){
  }
  ctx.restore();
 }
-function drawBoard(){background('boarding_city_v2');cityAir(true);drawParticles();const moving=['ignition','departure'].includes(state);const p=moving?flightPose():{cx:1056,cy:600,scale:.95,angle:0,flip:false,thrust:0};let mode='open';if(state==='closing')mode=elapsed<1.5?'closing':'closed';if(state==='ignition')mode='ignition';if(state==='departure')mode='flight';
- img('ground_shadow',650,719,780,170,state==='departure'?1-clamp(elapsed/1.5):.65);
+function drawBoard(){background('boarding_city_v2');cityAir(true);drawParticles();const moving=['ignition','departure'].includes(state);const p=moving?flightPose():{cx:1006,cy:600,scale:.95,angle:0,flip:false,thrust:0};let mode='open';if(state==='closing')mode=elapsed<1.5?'closing':'closed';if(state==='ignition')mode='ignition';if(state==='departure')mode='flight';
+ img('ground_shadow',600,719,780,170,state==='departure'?1-clamp(elapsed/1.5):.65);
  const contactAlpha=state==='departure'?1-clamp(elapsed/.65):1;
- if(contactAlpha>0)wheelContactShadows(1056,600,.95,contactAlpha);
+ if(contactAlpha>0)wheelContactShadows(1006,600,.95,contactAlpha);
  shipPose(mode,p.cx,p.cy,p.scale,p.angle,p.flip,p.thrust);
  if(['boarding','fade'].includes(state))boy(time%4<.14?'gesture_blink':'gesture',475,850);
- if(state==='walking'){const t=clamp(elapsed/3.8);boy('walk_'+String(Math.floor(elapsed*8)%8+1).padStart(2,'0'),mix(475,1115,t),850)}
- if(state==='vanish')boy('gesture',1115,850,.85,1-smooth(clamp(elapsed/1.05)));
+ if(state==='walking'){const t=clamp(elapsed/3.8);boy('walk_'+String(Math.floor(elapsed*8)%8+1).padStart(2,'0'),mix(475,1065,t),850)}
+ if(state==='vanish')boy('gesture',1065,850,.85,1-smooth(clamp(elapsed/1.05)));
  img('foreground_flowers',-130,740,440,300);img('foreground_flowers',1450,760,350,260,.9);
  if(state==='departure'&&elapsed>4.05){ctx.fillStyle=`rgba(231,248,255,${clamp((elapsed-4.05)/.25)})`;ctx.fillRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top)}
 }
