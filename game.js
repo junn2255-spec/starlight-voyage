@@ -278,7 +278,31 @@ function flowingWaterfalls(boarding){
  });ctx.restore();
 }
 function cityAir(boarding=false){flowingWaterfalls(boarding);glassReflections(boarding);driftingClouds(boarding);for(const f of fleet){const span=viewBounds.right-viewBounds.left+f.w;const x=viewBounds.left+((f.start+time*f.speed+f.w-viewBounds.left)%span)-f.w;img(f.type,x,f.y,f.w,f.w*.75,.96)}}
-function drawCity(){background('bg_city');cityAir();shipPose('open',280,632,.62);boy(time%4<.12?'gesture_blink':'gesture',425,835,.6)}
+function drawCity(){
+ background('bg_city');
+ cityAir();
+ const shipX=220,shipY=660,shipScale=.62;
+ img('ground_shadow',shipX-270,shipY+83,510,100,.48);
+ ctx.save();
+ ctx.translate(shipX,shipY);
+ ctx.scale(shipScale,shipScale);
+ // Wheel bottoms in the aligned 1024 × 716 ship sprite.
+ for(const [x,y,rx,ry] of [[-314,227,39,11],[176,155,34,10]]){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(1,ry/rx);
+  const contact=ctx.createRadialGradient(0,0,0,0,0,rx);
+  contact.addColorStop(0,'rgba(27,20,15,.8)');
+  contact.addColorStop(.45,'rgba(35,25,18,.48)');
+  contact.addColorStop(1,'rgba(35,25,18,0)');
+  ctx.fillStyle=contact;
+  ctx.fillRect(-rx,-rx,rx*2,rx*2);
+  ctx.restore();
+ }
+ ctx.restore();
+ shipPose('open',shipX,shipY,shipScale);
+ boy(time%4<.12?'gesture_blink':'gesture',425,835,.6);
+}
 function flightPose(){
  if(state==='departure'){const p=clamp(elapsed/4.3),travel=(1056-viewBounds.left+800)*p*p;return{cx:1056-travel,cy:600-travel*Math.tan(5*DEG),scale:.95,angle:5,flip:false,thrust:1.15}}
  if(state==='ascent'){const p=clamp(elapsed/6.8),travel=(viewBounds.right-viewBounds.left+1400)*p;return{cx:viewBounds.left-700+travel,cy:700-travel*Math.tan(15*DEG),scale:mix(.98,.28,smooth(p)),angle:0,flip:false,rear:true,exhaustAngle:rearArt.exhaustAngle,thrust:1.35}}
