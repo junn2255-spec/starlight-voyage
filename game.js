@@ -368,8 +368,8 @@ function drawBoard(){background('boarding_city_v2');cityAir(true);drawParticles(
  const contactAlpha=state==='departure'?1-clamp(elapsed/.65):1;
  if(contactAlpha>0)wheelContactShadows(976,644,.95,contactAlpha);
  shipPose(mode,p.cx,p.cy,p.scale,p.angle,p.flip,p.thrust);
- if(['boarding','fade'].includes(state))boy(time%4<.14?'gesture_blink':'gesture',475,850);
- if(state==='walking'){const t=clamp(elapsed/3.8);boy('walk_'+String(Math.floor(elapsed*8)%8+1).padStart(2,'0'),mix(475,1035,t),mix(850,Math.min(894,viewBounds.bottom-40),t))}
+ if(['boarding','fade'].includes(state))boy(time%4<.14?'gesture_blink':'gesture',475,874);
+ if(state==='walking'){const t=clamp(elapsed/3.8);boy('walk_'+String(Math.floor(elapsed*8)%8+1).padStart(2,'0'),mix(475,1035,t),mix(874,Math.min(894,viewBounds.bottom-40),t))}
  if(state==='vanish')boy('gesture',1035,Math.min(894,viewBounds.bottom-40),.85,1-smooth(clamp(elapsed/1.05)));
  img('foreground_flowers',-130,740,440,300);img('foreground_flowers',1450,760,350,260,.9);
  if(state==='departure'&&elapsed>4.05){ctx.fillStyle=`rgba(231,248,255,${clamp((elapsed-4.05)/.25)})`;ctx.fillRect(viewBounds.left,viewBounds.top,viewBounds.right-viewBounds.left,viewBounds.bottom-viewBounds.top)}
