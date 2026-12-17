@@ -278,16 +278,13 @@ function flowingWaterfalls(boarding){
  });ctx.restore();
 }
 function cityAir(boarding=false){flowingWaterfalls(boarding);glassReflections(boarding);driftingClouds(boarding);for(const f of fleet){const span=viewBounds.right-viewBounds.left+f.w;const x=viewBounds.left+((f.start+time*f.speed+f.w-viewBounds.left)%span)-f.w;img(f.type,x,f.y,f.w,f.w*.75,.96)}}
-function drawCity(){
- background('bg_city');
- cityAir();
- const shipX=220,shipY=660,shipScale=.62;
- img('ground_shadow',shipX-270,shipY+83,510,100,.48);
+function wheelContactShadows(cx,cy,scale,alpha=1){
  ctx.save();
- ctx.translate(shipX,shipY);
- ctx.scale(shipScale,shipScale);
+ ctx.globalAlpha=alpha;
+ ctx.translate(cx,cy);
+ ctx.scale(scale,scale);
  // Wheel bottoms in the aligned 1024 × 716 ship sprite.
- for(const [x,y,rx,ry] of [[-314,227,39,11],[176,155,34,10]]){
+ for(const [x,y,rx,ry] of [[-314,235,39,11],[176,168,40,12]]){
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(1,ry/rx);
@@ -300,6 +297,13 @@ function drawCity(){
   ctx.restore();
  }
  ctx.restore();
+}
+function drawCity(){
+ background('bg_city');
+ cityAir();
+ const shipX=220,shipY=660,shipScale=.62;
+ img('ground_shadow',shipX-270,shipY+83,510,100,.48);
+ wheelContactShadows(shipX,shipY,shipScale);
  shipPose('open',shipX,shipY,shipScale);
  boy(time%4<.12?'gesture_blink':'gesture',425,835,.6);
 }
@@ -350,7 +354,10 @@ function drawParticles(){
  ctx.restore();
 }
 function drawBoard(){background('boarding_city_v2');cityAir(true);drawParticles();const moving=['ignition','departure'].includes(state);const p=moving?flightPose():{cx:1056,cy:600,scale:.95,angle:0,flip:false,thrust:0};let mode='open';if(state==='closing')mode=elapsed<1.5?'closing':'closed';if(state==='ignition')mode='ignition';if(state==='departure')mode='flight';
- img('ground_shadow',650,719,780,170,state==='departure'?1-clamp(elapsed/1.5):.65);shipPose(mode,p.cx,p.cy,p.scale,p.angle,p.flip,p.thrust);
+ img('ground_shadow',650,719,780,170,state==='departure'?1-clamp(elapsed/1.5):.65);
+ const contactAlpha=state==='departure'?1-clamp(elapsed/.65):1;
+ if(contactAlpha>0)wheelContactShadows(1056,600,.95,contactAlpha);
+ shipPose(mode,p.cx,p.cy,p.scale,p.angle,p.flip,p.thrust);
  if(['boarding','fade'].includes(state))boy(time%4<.14?'gesture_blink':'gesture',475,850);
  if(state==='walking'){const t=clamp(elapsed/3.8);boy('walk_'+String(Math.floor(elapsed*8)%8+1).padStart(2,'0'),mix(475,1115,t),850)}
  if(state==='vanish')boy('gesture',1115,850,.85,1-smooth(clamp(elapsed/1.05)));
